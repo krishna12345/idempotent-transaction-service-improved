@@ -39,10 +39,10 @@ class TransactionApiIntegrationTests {
             .andExpect(status().isAccepted())
             .andExpect(jsonPath("$.transactionId").value("API-TXN-1"));
 
-        /*mockMvc.perform(get("/api/v1/transactions/page").param("page", "0").param("size", "10"))
+        mockMvc.perform(get("/api/v1/transactions/page").param("page", "0").param("size", "10"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[0].transactionId").value("API-TXN-1"))
-            .andExpect(jsonPath("$.totalElements").value(1));*/
+            .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test

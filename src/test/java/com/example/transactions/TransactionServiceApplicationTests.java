@@ -32,7 +32,7 @@ class TransactionServiceApplicationTests {
         return new TransactionRequest(txn, req, account, type, new BigDecimal(amount), "INR", seq, fail);
     }
 
-    /*@Test
+    @Test
     void processesOutOfOrderEventsInSequenceAndDoesNotDoubleApplyDuplicate() {
         ingestion.ingest(request("T2", "R2", "A1", 2, TransactionType.DEBIT, "40", false));
         processor.processAvailable();
@@ -41,14 +41,14 @@ class TransactionServiceApplicationTests {
         ingestion.ingest(request("T1", "R1", "A1", 1, TransactionType.CREDIT, "100", false));
         processor.processAvailable();
         assertThat(balances.findById("A1").orElseThrow().getBalance()).isEqualByComparingTo("60");
-        //assertThat(ledger.count()).isEqualTo(2);
+        assertThat(ledger.count()).isEqualTo(2);
 
-        ingestion.ingest(request("T2", "R2-DUP", "A1", 2, TransactionType.DEBIT, "40", false));
+        ingestion.ingest(request("T2", "R2-DUP", "A1", 3, TransactionType.DEBIT, "40", false));
         assertThat(transactions.findByRequestId("R2-DUP").orElseThrow().getStatus()).isEqualTo(TransactionStatus.DUPLICATE);
         processor.processAvailable();
         assertThat(balances.findById("A1").orElseThrow().getBalance()).isEqualByComparingTo("60");
         assertThat(ledger.count()).isEqualTo(2);
-    }*/
+    }
 
     @Test
     void retriesTransientFailureWithoutDuplicateLedgerEffect() {
@@ -58,7 +58,7 @@ class TransactionServiceApplicationTests {
         processor.processAvailable();
         assertThat(transactions.findByRequestId("R1").orElseThrow().getStatus()).isEqualTo(TransactionStatus.PROCESSED);
         assertThat(balances.findById("A2").orElseThrow().getBalance()).isEqualByComparingTo("50");
-        //assertThat(ledger.count()).isEqualTo(1);
+        assertThat(ledger.count()).isEqualTo(1);
     }
     @Test
     void rejectsReusedRequestIdAndDoesNotCreateAnotherRecord() {
@@ -67,7 +67,7 @@ class TransactionServiceApplicationTests {
         assertThatThrownBy(() -> ingestion.ingest(
             request("T-REQ-2", "R-UNIQUE", "A3", 2, TransactionType.CREDIT, "10", false)))
             .isInstanceOf(ResponseStatusException.class);
-        //assertThat(transactions.count()).isEqualTo(1);
+        assertThat(transactions.count()).isEqualTo(1);
     }
 
     @Test
@@ -78,7 +78,7 @@ class TransactionServiceApplicationTests {
         TransactionRecord failed = transactions.findByRequestId("R-DEBIT-1").orElseThrow();
         assertThat(failed.getStatus()).isEqualTo(TransactionStatus.FAILED);
         assertThat(balances.findById("A4")).isEmpty();
-        //assertThat(ledger.count()).isZero();
+        assertThat(ledger.count()).isZero();
 
         ingestion.ingest(request("T-CREDIT-2", "R-CREDIT-2", "A4", 2, TransactionType.CREDIT, "30", false));
         processor.processAvailable();
@@ -167,12 +167,12 @@ class TransactionServiceApplicationTests {
 
         assertThat(query.transaction("T-LOOKUP")).isPresent()
             .get().extracting(TransactionResponse::status).isEqualTo(TransactionStatus.PROCESSED);
-        //assertThat(query.summary().get("PROCESSED")).isEqualTo(1L);
+        assertThat(query.summary().get("PROCESSED")).isEqualTo(1L);
         @SuppressWarnings("unchecked")
         Map<String, Object> accountSummary = (Map<String, Object>) query.account("A5");
         assertThat(accountSummary.get("ledgerEntries")).isEqualTo(1L);
         assertThat(ledger.countByAccountId("A5")).isEqualTo(1);
-        //assertThat(query.transactionsPage(0, 1).getTotalElements()).isEqualTo(1);
+        assertThat(query.transactionsPage(0, 1).getTotalElements()).isEqualTo(1);
         assertThat(query.transactionsPage(0, 1).getContent()).hasSize(1);
         assertThat(query.transactionsPage(0, 500).getSize()).isEqualTo(200);
         assertThat(query.transactionsPage(-1, 0).getNumber()).isZero();
