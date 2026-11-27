@@ -1,0 +1,171 @@
+{
+  "info": {
+    "name": "Idempotent Transaction Processing Service",
+    "_postman_id": "a4a1a0d1-7c55-4c2f-9c2e-0f77f9e2c123",
+    "description": "Local API tests for idempotency, sequence ordering, retry and monitoring.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/health"
+      }
+    },
+    {
+      "name": "1 - Submit sequence 2 first (will wait)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionId\": \"TXN-2002\",\n  \"requestId\": \"REQ-2\",\n  \"accountId\": \"ACC-201\",\n  \"transactionType\": \"DEBIT\",\n  \"amount\": 40,\n  \"currency\": \"INR\",\n  \"sequenceNumber\": 2\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/transactions"
+      }
+    },
+    {
+      "name": "2 - Submit sequence 1 (unblocks sequence 2)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionId\": \"TXN-2001\",\n  \"requestId\": \"REQ-1\",\n  \"accountId\": \"ACC-201\",\n  \"transactionType\": \"CREDIT\",\n  \"amount\": 100,\n  \"currency\": \"INR\",\n  \"sequenceNumber\": 1\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/transactions"
+      }
+    },
+    {
+      "name": "3 - Submit duplicate business transaction",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionId\": \"TXN-2001\",\n  \"requestId\": \"REQ-1-DUP\",\n  \"accountId\": \"ACC-201\",\n  \"transactionType\": \"CREDIT\",\n  \"amount\": 100,\n  \"currency\": \"INR\",\n  \"sequenceNumber\": 1\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/transactions"
+      }
+    },
+    {
+      "name": "4 - Submit invalid negative amount (expect 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionId\": \"TXN-BAD\",\n  \"requestId\": \"REQ-BAD\",\n  \"accountId\": \"ACC-202\",\n  \"transactionType\": \"DEBIT\",\n  \"amount\": -10,\n  \"currency\": \"INR\",\n  \"sequenceNumber\": 1\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/transactions"
+      }
+    },
+    {
+      "name": "5 - Submit transient failure (retry once)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionId\": \"TXN-2005\",\n  \"requestId\": \"REQ-5\",\n  \"accountId\": \"ACC-203\",\n  \"transactionType\": \"CREDIT\",\n  \"amount\": 500,\n  \"currency\": \"INR\",\n  \"sequenceNumber\": 1,\n  \"simulateTransientFailure\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/transactions"
+      }
+    },
+    {
+      "name": "Trigger processing now",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/processing/run"
+      }
+    },
+    {
+      "name": "List transactions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/transactions"
+      }
+    },
+    {
+      "name": "List transactions (paginated)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/transactions/page?page=0&size=50",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "transactions",
+            "page"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "50"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Processing summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/summary"
+      }
+    },
+    {
+      "name": "Account balance and sequence cursor",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/accounts/ACC-201"
+      }
+    },
+    {
+      "name": "Get transaction",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/transactions/TXN-2001"
+      }
+    }
+  ]
+}
